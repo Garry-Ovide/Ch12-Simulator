@@ -8,9 +8,18 @@ import java.awt.Color;
  * A simple predator-prey simulator, based on a rectangular field
  * containing rabbits and foxes.
  * 
+ * Rabbits reproduce and move around the field.
+ * Foxes hunt rabbits.
+ * Wolves hunt both rabbits and foxes.
+ *
+ * 
  * @author David J. Barnes and Michael Kölling
  * @version 2016.02.29 (2)
+ * 
+ * Updated by Garry Ovide
+ * @version 2026.11.27
  */
+
 public class Simulator
 {
     // Constants representing configuration information for the simulation.
@@ -21,7 +30,9 @@ public class Simulator
     // The probability that a fox will be created in any given grid position.
     private static final double FOX_CREATION_PROBABILITY = 0.02;
     // The probability that a rabbit will be created in any given grid position.
-    private static final double RABBIT_CREATION_PROBABILITY = 0.08;    
+    private static final double RABBIT_CREATION_PROBABILITY = 0.08;   
+    // The probability that a wolf will be created in an available grid position.
+    private static final double WOLF_CREATION_PROBABILITY = 0.005;
 
     // List of animals in the field.
     private List<Animal> animals;
@@ -61,6 +72,7 @@ public class Simulator
         view = new SimulatorView(depth, width);
         view.setColor(Rabbit.class, Color.ORANGE);
         view.setColor(Fox.class, Color.BLUE);
+        view.setColor(Wolf.class, Color.GRAY);
         
         // Setup a valid starting point.
         reset();
@@ -90,8 +102,8 @@ public class Simulator
     
     /**
      * Run the simulation from its current state for a single step.
-     * Iterate over the whole field updating the state of each
-     * fox and rabbit.
+     * Update the state of each rabbit, fox, and wolf.
+     * 
      */
     public void simulateOneStep()
     {
@@ -99,7 +111,7 @@ public class Simulator
 
         // Provide space for newborn animals.
         List<Animal> newAnimals = new ArrayList<>();        
-        // Let all rabbits act.
+       // Let all animals act.
         for(Iterator<Animal> it = animals.iterator(); it.hasNext(); ) {
             Animal animal = it.next();
             animal.act(newAnimals);
@@ -108,7 +120,7 @@ public class Simulator
             }
         }
                
-        // Add the newly born foxes and rabbits to the main lists.
+        // Add all newborn animals to the main animal list.
         animals.addAll(newAnimals);
 
         view.showStatus(step, field);
@@ -128,12 +140,13 @@ public class Simulator
     }
     
     /**
-     * Randomly populate the field with foxes and rabbits.
+     * Randomly populate the field with foxes, rabbits, and wolves.
      */
     private void populate()
     {
         Random rand = Randomizer.getRandom();
         field.clear();
+        
         for(int row = 0; row < field.getDepth(); row++) {
             for(int col = 0; col < field.getWidth(); col++) {
                 if(rand.nextDouble() <= FOX_CREATION_PROBABILITY) {
@@ -146,10 +159,15 @@ public class Simulator
                     Rabbit rabbit = new Rabbit(true, field, location);
                     animals.add(rabbit);
                 }
+                else if(rand.nextDouble() <= WOLF_CREATION_PROBABILITY) {
+                    Location location = new Location(row, col);
+                    Wolf wolf = new Wolf(true, field, location);
+                    animals.add(wolf);
+                }
                 // else leave the location empty.
             }
         }
-    }
+    } 
     
     /**
      * Pause for a given time.
